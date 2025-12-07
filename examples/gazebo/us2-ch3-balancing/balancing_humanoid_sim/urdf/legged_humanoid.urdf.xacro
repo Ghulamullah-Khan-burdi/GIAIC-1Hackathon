@@ -1,0 +1,135 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="legged_humanoid">
+
+  <!-- Constants -->
+  <xacro:property name="torso_mass" value="5.0" />
+  <xacro:property name="leg_mass" value="2.0" />
+  <xacro:property name="hip_length" value="0.1" />
+  <xacro:property name="upper_leg_length" value="0.4" />
+  <xacro:property name="lower_leg_length" value="0.4" />
+  <xacro:property name="leg_radius" value="0.05" />
+
+  <!-- Materials -->
+  <material name="blue">
+    <color rgba="0.0 0.0 0.8 1.0"/>
+  </material>
+  <material name="grey">
+    <color rgba="0.5 0.5 0.5 1.0"/>
+  </material>
+
+  <!-- Base Link: An invisible anchor for the robot -->
+  <link name="base_link"/>
+
+  <!-- Torso Link -->
+  <joint name="fixed_base_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="torso_link"/>
+    <origin xyz="0 0 0.9" rpy="0 0 0"/> <!-- Position torso slightly above ground -->
+  </joint>
+  <link name="torso_link">
+    <inertial>
+      <mass value="${torso_mass}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.5" ixy="0" ixz="0" iyy="0.5" iyz="0" izz="0.5"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.2 0.3 0.6"/>
+      </geometry>
+      <material name="grey"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="0.2 0.3 0.6"/>
+      </geometry>
+    </collision>
+    <!-- IMU sensor -->
+    <gazebo reference="torso_link">
+      <sensor name="imu_sensor" type="imu">
+        <always_on>true</always_on>
+        <update_rate>100</update_rate>
+        <imu>
+          <angular_velocity><x>0</x><y>0</y><z>0</z></angular_velocity>
+          <linear_acceleration><x>0</x><y>0</y><z>0</z></linear_acceleration>
+          <orientation><x>0</x><y>0</y><z>0</z></orientation>
+        </imu>
+        <plugin filename="libgazebo_ros_imu_sensor.so" name="imu_plugin">
+          <ros>
+            <namespace>/</namespace>
+            <remapping>~/out:=imu_sensor/imu</remapping>
+          </ros>
+          <topicName>imu_sensor/imu</topicName>
+          <gaussianNoise>0.005</gaussianNoise>
+          <updateRate>100</updateRate>
+          <frameName>torso_link</frameName>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </link>
+
+  <!-- Leg Macro -->
+  <xacro:macro name="leg" params="prefix reflect_x">
+    <!-- Hip Joint -->
+    <joint name="${prefix}_hip_joint" type="revolute">
+      <parent link="torso_link"/>
+      <child link="${prefix}_upper_leg_link"/>
+      <origin xyz="${reflect_x * 0.1} 0 -0.3" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-1.57" upper="1.57" effort="10" velocity="1.0"/>
+    </joint>
+    <link name="${prefix}_upper_leg_link">
+      <inertial>
+        <mass value="${leg_mass}"/>
+        <origin xyz="0 0 ${-upper_leg_length/2}" rpy="0 0 0"/>
+        <inertia ixx="0.1" ixy="0" ixz="0" iyy="0.1" iyz="0" izz="0.1"/>
+      </inertial>
+      <visual>
+        <geometry>
+          <cylinder radius="${leg_radius}" length="${upper_leg_length}"/>
+        </geometry>
+        <origin xyz="0 0 ${-upper_leg_length/2}" rpy="0 0 0"/>
+        <material name="blue"/>
+      </visual>
+      <collision>
+        <geometry>
+          <cylinder radius="${leg_radius}" length="${upper_leg_length}"/>
+        </geometry>
+        <origin xyz="0 0 ${-upper_leg_length/2}" rpy="0 0 0"/>
+      </collision>
+    </link>
+
+    <!-- Knee Joint -->
+    <joint name="${prefix}_knee_joint" type="revolute">
+      <parent link="${prefix}_upper_leg_link"/>
+      <child link="${prefix}_lower_leg_link"/>
+      <origin xyz="0 0 ${-upper_leg_length}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-1.57" upper="1.57" effort="10" velocity="1.0"/>
+    </joint>
+    <link name="${prefix}_lower_leg_link">
+      <inertial>
+        <mass value="${leg_mass}"/>
+        <origin xyz="0 0 ${-lower_leg_length/2}" rpy="0 0 0"/>
+        <inertia ixx="0.1" ixy="0" ixz="0" iyy="0.1" iyz="0" izz="0.1"/>
+      </inertial>
+      <visual>
+        <geometry>
+          <cylinder radius="${leg_radius}" length="${lower_leg_length}"/>
+        </geometry>
+        <origin xyz="0 0 ${-lower_leg_length/2}" rpy="0 0 0"/>
+        <material name="blue"/>
+      </visual>
+      <collision>
+        <geometry>
+          <cylinder radius="${leg_radius}" length="${lower_leg_length}"/>
+        </geometry>
+        <origin xyz="0 0 ${-lower_leg_length/2}" rpy="0 0 0"/>
+      </collision>
+    </link>
+  </xacro:macro>
+
+  <!-- Create the legs -->
+  <xacro:leg prefix="right" reflect_x="1"/>
+  <xacro:leg prefix="left" reflect_x="-1"/>
+
+</robot>
